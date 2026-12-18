@@ -1,0 +1,22 @@
+pptx-coedit
+Copyright 2026 pptx-coedit contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+---
+
+示例数据声明
+
+本仓库 examples/ 生成的演示 deck、以及文档中出现的页码、文件名、
+人名后缀、占位文字与色值等，全部为虚构或通用示例，不含任何真实项目、
+机构或个人信息。方法论来自内部多轮实践，已去除全部实例数据与来源材料。
