@@ -34,9 +34,21 @@ from pptx.util import Pt  # noqa: E402
 BASE = "产出/01_工作版/<工作版名>.pptx"
 OUT = "产出/03_分页版本/第NN页_页面名_vX_YYYYMMDD.pptx"
 SLIDE_IDX = 0  # = 页号 - 1；页号会随插页前移，先对过程账
+BASE_MD5 = ""  # 过程账里记的工作版 md5；填了就先核对，防「工作版早被人又改过」
+
+
+def assert_base_md5(path, expect):
+    """BASE 的 md5 必须等于过程账记录（expect 为空跳过）。旧脚本重跑会不会悄悄改错版本就靠它。"""
+    if not expect:
+        return
+    import hashlib
+    got = hashlib.md5(open(path, "rb").read()).hexdigest()
+    if got != expect:
+        raise SystemExit(f"BASE md5 不符: 实际 {got} != 记录 {expect}；先查过程账/工作版是否被人改过")
 
 
 def main():
+    assert_base_md5(BASE, BASE_MD5)
     prs = Presentation(BASE)
     slide = prs.slides[SLIDE_IDX]
 

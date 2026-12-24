@@ -1,6 +1,6 @@
 ---
 name: ppt-coedit
-description: 以「工作版唯一在改 + 每页一个可复跑脚本 + 逐页语义校验 + 预览图 + 过程记录」的方式，和别人协同迭代一份已经存在的 .pptx。适用于对既有演示文稿的某几页做连续多轮修改：改第 N 页文字/版式、把第 N 页的日期改成 T+28 往后排、把同事交来的 N 页内容按现模板填进来、把别的 PPT 里排好的内容块搬进当前模板、在某个版本上新增一页导致页号整体前移、合并多人改动等。触发说法：「修改第 N 页」「这页填 XXX 的内容」「我在第 N 页_xxx_vX_日期 这个版本上改了 YY，后续以此为基础」「按现在的模板把他做的内容填充进去」「第 N 页新加了一页，后续都以此版本为准」「改完给我看预览」「把现在这版封板为基准版，后续以此为基础」「把我和同事各做的几页合成合稿」。不用于从零新建一套 PPT 或做讲稿。
+description: 以「工作版唯一在改 + 每页一个可复跑脚本 + 逐页语义校验 + 预览图 + 过程记录」的方式，和别人协同迭代一份已经存在的 .pptx。适用于对既有演示文稿的某几页做连续多轮修改：改第 N 页文字/版式、把第 N 页的日期改成 T+28 往后排、把同事交来的 N 页内容按现模板填进来、把别的 PPT 里排好的内容块搬进当前模板、在某个版本上新增一页导致页号整体前移、合并多人改动等。触发说法：「修改第 N 页」「这页填 XXX 的内容」「我在第 N 页_xxx_vX_日期 这个版本上改了 YY，后续以此为基础」「按现在的模板把他做的内容填充进去」「第 N 页新加了一页，后续都以此版本为准」「改完给我看预览」「把现在这版封板为基准版，后续以此为基础」「把我和同事各做的几页合成合稿」「这份保存一份基准，然后删掉备注给我一份可以外发的版本」「用外发版写个讲稿 / 做个讲稿版 / 把备注放到页面下面」。也覆盖收尾派生交付（基准快照建档／去备注外发版／讲稿版·演讲者备注）。不用于从零新建一套 PPT。
 agent_created: true
 ---
 
@@ -10,8 +10,8 @@ agent_created: true
 
 ## 何时用 / 不用
 
-- 用：一份**已经在改的** .pptx（十几页以上、多人在不同页上各自补内容、负责人反复交回新版本）上，按页做增量修改；每一轮都要能回答「改了哪几页」「没改的是不是真没动」「怎么回退」「下次从哪份接着改」。
-- 不用：从零生成一套新 PPT（走生成类技能/工具）；把 PPT 导出成别的格式。
+- 用：一份**已经在改的** .pptx（十几页以上、多人在不同页上各自补内容、负责人反复交回新版本）上，按页做增量修改；每一轮都要能回答「改了哪几页」「没改的是不是真没动」「怎么回退」「下次从哪份接着改」。也用于同一份 deck 的派生交付：封板基准快照、去备注外发版、讲稿版（讲稿 md ↔ 演讲者备注）。
+- 不用：从零生成一套新 PPT（走生成类技能/工具）；把 PPT 导出成别的格式（PDF/图片另说，本技能自带 LO 渲染链）。
 
 核心信条三条：**唯一在改的版本 + 每页有脚本有分页版本 + 每轮有校验有记录**。改字、改时间列、搬内容块，一律先落脚本再落盘，能复跑。
 
@@ -33,7 +33,19 @@ agent_created: true
 5. **用户交回的文件本身就是页版**：他若在 `第14页_…_v1` 上改了第 9 页再交回，不要重命名/覆盖它——另存只读快照进 `02_基准快照/`，同步成工作版，记进过程账。
 6. **工作版＝「此刻的整本」＝继续改的唯一起点（HEAD）**：每轮 `cp 页版 工作版` 后，工作版永远是「至今所有已采纳改动的最新合集」，是唯一打开即全貌、可直接汇报、可直接当下一轮 `BASE` 的文件。页版只负责留痕／回退／挑页，**永远不要拿某个页版当 BASE**——它生成之后别人再改的页，它里面没有，拿它当起点会把别人的改动悄悄回滚掉。
 
-> **三者一句话分工**：`页版`＝某页某轮的历史留痕（不找死，不继续改）；`基准快照`＝某人交回那一刻的整本（对照/回滚）；`工作版`＝**现在的整本**（唯一在改、唯一给用户和下一轮脚本用的）。类比 git：工作版是分支 HEAD，页版是历次提交改动，快照是打过的 tag。
+> **三者一句话分工**：`页版`＝某页某轮的历史留痕（只做留痕/回退，不继续在它上面改）；`基准快照`＝某人交回那一刻的整本（对照/回滚）；`工作版`＝**现在的整本**（唯一在改、唯一给用户和下一轮脚本用的）。类比 git：工作版是分支 HEAD，页版是历次提交改动，快照是打过的 tag。
+
+### 两类版本号：页版 vX 与修订轮次 rN（都要进过程账）
+
+| 形态 | 什么时候 | 产物与命名 |
+|---|---|---|
+| **页版 vX** | 单页小改（改字、改时间列、填一页内容） | `第NN页_页面名_vX_MMDD.pptx` + `预览_第NN页_vX_MMDD.png` + `脚本_第NN页_vX.py`（上面那套，不例外） |
+| **轮次 rN** | 一轮动多页/整本（全稿重排、纪要口径统一、字号放大/统一与防溢出、合稿后整体调） | 整本另存（名里带轮名或 `rN`），脚本 `脚本_<页>_<轮名>_vX.py`、预览 `预览_第NN页_<轮名>_vX.png`，过程账「版本账」记一行 |
+
+- 轮次之所以存在：一轮动 10 页时，「一页一版」要落 10 个 vX 会变成刷屏；**按轮记**（r11→r15）比按页记更像真实的交付节奏。但两者不冲突——轮次里落脚本、出预览、做校验一样不能少，轮次名/`rN` 必须出现在文件名里（`finalize_check --round` 靠它找）。
+- 一轮收尾三件核对：`verify_pages.py 上一轮 本轮 --expect <变了的页>`、`verify_pages.py 本轮 --fonts`（同族字号一致）、`detect_overflow.py 本轮`（真溢出 0）；再 `finalize_check.py --round <轮名> --workdir <工作目录>`。
+- 汇报只讲轮次口径：「r12：3 处真溢出全修、2 族字号统一、精简 5 处；4 页几何/文字变、2 页仅字号变、其余零差异」；页版只留痕回退。
+- 轮次定稿后若用户要「存一份基准」：快照名带 `_r15` 记进 `02_基准快照/清单一览.md`（基准编号 ①②③ + 基准 md5 + 对应轮次 + 是否现行），之后 `finalize_check --snapshots` 核对清单与文件 md5 一致。
 
 ## 目录约定（项目内，周期开始时建一次）
 
@@ -44,11 +56,13 @@ agent_created: true
 │   └── 00_素材清单.md             # 素材目录清单（只读件；新收到别人交来的文件也要登记）
 ├── 产出/
 │   ├── 01_工作版/                 # 唯一在改的累积版（mtime 最新、md5 记在过程账里）
-│   ├── 02_基准快照/               # 每次责任人交回/切换基线时的只读副本：<名>_基准_YYYYMMDD_HHMM.pptx
+│   ├── 02_基准快照/               # 责任人交回/封板时的只读副本 + `清单一览.md`（编号/日期/md5/页数/对应轮次/是否现行）
 │   ├── 03_分页版本/               # 每页每版全本另存：第NN页_页面名_vX_MMDD.pptx（只改目标页，其余页原样）
-│   ├── 04_预览图/                 # 预览_第NN页_vX_MMDD.png（LibreOffice→PyMuPDF，170dpi）
+│   ├── 04_预览图/                 # 预览_第NN页_vX_MMDD.png（LibreOffice→PyMuPDF，交付 170dpi、定位溢出 130dpi 够用）
 │   ├── 05_脚本/                   # 脚本_第NN页_vX.py（+ 公用工具模块）
-│   └── 06_合稿/                   # （可选）与别人合稿的整本：<名>_合稿_YYYYMMDD.pptx
+│   ├── 06_合稿/                   # （可选）与别人合稿的整本：<名>_合稿_YYYYMMDD.pptx
+│   ├── 07_外发版/                 # （派生）去备注整部件的外发版：<名>_外发版_YYYYMMDD.pptx（strip_notes.py 出）
+│   └── 08_讲稿版/                 # （派生）讲稿 md + 讲稿版 pptx（备注=讲稿，write_notes.py 出）
 └── 素材/                          # 只读：模板/参考/同事交来的原文件，进来就留档一份
 ```
 
@@ -85,7 +99,24 @@ python3 $SKILL/scripts/render_preview.py 工作版.pptx -p 3,4,5 --outdir /tmp/r
 - 头注释写清：基线文件名 + 时间、来源文件、**用户原话口径**、实际改动清单、校验结论。
 - 先定常量（目标文字、几何数字），再写步骤：删占位/批注 → 改文字（保留原 run 的格式骨架）→ 搬内容块 → 调几何。
 - 文字替换尽量改 `runs[i].text` 而不新建 run：原模板字色/字体（如红字 `C00000`、蓝标签 `0B3191`、`Microsoft YaHei`）就自动继承。run 数不符先 `assert` 再动手。
-- 公用工具在 `scripts/`：`ppt_util.py`（跨文件搬形状）、`render_preview.py`、`verify_pages.py`、`ppt_dump.py`。新脚本开头：
+- **脚本头填 `BASE_MD5` 并在 main 开头 `assert_base_md5(BASE, BASE_MD5)`**（模板里已写）：工作版一旦被人动过、旧脚本重跑就会报错，而不是悄悄改错版本。
+- **同类形状的批量统一（字号/行距/框宽）用 `ppt_util.apply_text_rules(slide, rules)`**，别手写 for 循环：
+
+```python
+from ppt_util import apply_text_rules
+rep = apply_text_rules(slide, {
+    "unify":        {"文本框_条目#_述": 11.0},                     # 整形状所有 run 统一字号
+    "unify_para":   {"文本框_阶段#_述": {"all": 11.0, 2: 10.0}},    # 按段指定（"all"/None = 其余段）
+    "runfix":       {"文本框_措施#_行": {0: {0: 11.5, 1: 11.5, 2: 10.0}}},  # 按 (段,run)，保加粗标签
+    "line_spacing": {"文本框_风险#_述": 1.0},                      # 行距（两行贴着时 1.15→1.0）
+    "widen_in":     {"文本框_阶段3_交付": 0.14},                    # 加宽（消行末顿号悬挂）
+    "exempt":       ["Subtitle#", "文本框_等号"],                  # 不参与同族检查的族
+})
+assert not rep["empty"] and not rep["violations"]                 # 0 命中=族名写错；violations=没统一干净
+```
+
+  `#` 匹配一段数字（`文本框_条目#_述` → `文本框_条目0_述`…），其余按字面；`report["empty"]` 抓「族名写错/这页没这个族」，`report["violations"]` 抓「统一后仍有混字号 / 同族不一致」。
+- 公用工具在 `scripts/`：`ppt_util.py`（跨文件搬形状 / 规则引擎）、`render_preview.py`、`verify_pages.py`、`detect_overflow.py`、`ppt_dump.py`。新脚本开头：
 
 ```python
 import os, sys
@@ -94,12 +125,16 @@ sys.path.insert(0, os.path.join(home, "scripts"))
 from ppt_util import copy_shapes, delete_shapes, set_xfrm
 ```
 
-### 4. 校验（三道，全过才算完）
+### 4. 校验（四道，全过才算完）
 
-1. 渲染看图（`render_preview.py -p 目标页`）：溢出、折行错位、压边、批注没删净、字号比例。
-2. 语义比对：`python3 scripts/verify_pages.py 上一版.pptx 新工作版.pptx --expect <本轮页号>` —— 要求**只有目标页 CHANGED，其余全 SAME**，`--expect` 与实测不符会 FAIL（退出码 1）；`--verbose` 看变更页里具体动了哪些形状。
+1. **溢出实测**：`python3 scripts/detect_overflow.py 新.pptx -p 目标页 --exempt "Subtitle#,文本框_等号"` —— LO 出 PDF → 逐 span 与形状框比边，报越界 pt。**别只靠肉眼看图**（人眼漏过 3~9pt 的溢出）；先分清三类再改（真实越界 / 标点悬挂 / 折行压字、行距挤压，见 pitfalls「溢出三分法」）。改之前想预判：`--est` 估算器，不渲染。
+2. 渲染看图（`render_preview.py -p 目标页`）：溢出、折行错位、压边、批注没删净、字号比例；颜值的事只有图能看。
+3. 语义比对：`python3 scripts/verify_pages.py 上一版.pptx 新工作版.pptx --expect <本轮页号>` —— 要求**只有目标页 CHANGED，其余全 SAME**，`--expect` 与实测不符会 FAIL（退出码 1）；`--verbose` 看变更页里具体动了哪些形状。
+   - 默认签名已含**字号/字体/颜色/加粗/行距 + 表格逐格内容 + 高亮**：只改字号或只改表格文字也能检出（旧版会误判 SAME）。`--no-style` 退回旧签名。
    - **对比对象选「上一轮的工作版副本/上一轮页版」，别永远拿最初基准比**：差异页只增不减（13 → 14 → …），"其余全 SAME" 会失去信号；必须用 `--expect N` 证明「本轮只有这几页变了」。
-3. 包检查：`verify_pages.py` 同时报 zip 重复条目与 CRC（见 `references/pitfalls.md` 的「重复条目」条）。
+   - 备注相关轮次：`--notes-only --expect 1,2,3`（证明「页面 0 改动、只有备注变了」）；`--notes` 把备注并入签名。
+   - 同族字号是否一致：`verify_pages.py deck.pptx --fonts`（按名字族列字号集合，同族形状字号集合不一致才报；形状内 标签+正文 混排属设计，不算）。
+4. 包检查：`verify_pages.py` 同时报 zip 重复条目、CRC、notesSlides 部件数（见 `references/pitfalls.md` 的「重复条目」条；外发版顺带证明 notes 部件 N→0）。
 
 ### 5. 落盘与同步
 
@@ -109,7 +144,9 @@ from ppt_util import copy_shapes, delete_shapes, set_xfrm
 
 ```bash
 python3 $SKILL/scripts/finalize_check.py --page 19 --ver v3 --date 20261217
-python3 $SKILL/scripts/finalize_check.py --all   # 所有页版是否三件套齐全
+python3 $SKILL/scripts/finalize_check.py --all          # 所有页版是否三件套齐全
+python3 $SKILL/scripts/finalize_check.py --round r15    # 整本轮：脚本/预览/过程账/工作版 md5
+python3 $SKILL/scripts/finalize_check.py --snapshots    # 基准快照清单一览.md 与文件 md5 对得上
 ```
 
 ### 6. 记录 + 汇报
@@ -127,6 +164,9 @@ python3 $SKILL/scripts/finalize_check.py --all   # 所有页版是否三件套�
 | **C 保留模板骨架只换文字（骨架撑不住时要改骨架）** | 填字后渲染，撑不住就动最小几何 + 换排版机制 | 中文字宽≈1 字号（见 `references/pitfalls.md` 版面估算）；**「一个文本框+空行」排多条 → 改「一条一文本框」贴底框**；组合内底框位置按组变换换算 |
 | **D 封板（把当前阶段版定为基准）** | `cp 工作版 02_基准快照/<名>_基准_YYYYMMDD_HHMM.pptx` + `chmod 444`，过程账写明「后续以此 BASE」 | 旧基准保留只读作原始模板比对；工作版 md5 = 新基准 md5；此后脚本 BASE 仍是工作版，阶段回退就回这份 |
 | **E 合稿（别人的前 N 页 + 自己这份）** | zip 级只换 `ppt/slides/slide1..N.xml` 及 `.rels`，其余走自己这份；产物放 `产出/06_合稿/` | 先核：两包部件名集合一致、对应 slide 的 rels Id→Target 一致、notesSlide 一致、Content_Types/presentation.xml 不用动；替换后逐页比对文本与形状数、渲染接缝页；合稿里别人的页可能是旧稿，单独列「遗留问题」 |
+| **F 去备注外发版（派生）** | `python3 scripts/strip_notes.py 工作版.pptx 产出/07_外发版/…_外发版_YYYYMMDD.pptx [--scrub-author]` | **drop 关系让备注部件整件消失**（zip 条目 143→100（示例）、notesSlides 0），不是「清空备注文字」；核 `verify_pages 工作版 外发版`（页面全 SAME、notes 部件 N→0、dup=0）；顺手扫 core.xml：`author`/`last_modified_by`（模板原带作者名）要清就 `--scrub-author` |
+| **G 讲稿版（讲稿 md → 演讲者备注）** | 写 `讲稿 md`（每页 `## Pn 标题（约 XX 秒）` + 3-5 句口语）→ `python3 scripts/write_notes.py 外发版.pptx 讲稿.md -o 产出/08_讲稿版/…_讲稿版_YYYYMMDD.pptx` → `verify_pages --notes-only --expect 1,…,N` | 讲稿 md 是**唯一来源**（单独发的讲稿文件与讲稿版备注同源）；只依据外发版页面文字写，**不新增数据、不口播页面没有的指标**；`--check` 先核缺页/字数/估时；`--export-md` 从现有备注反向导出 md 做防漂移对比 |
+| **H 整本轮 rN（多页/整本同改）** | 见「两类版本号：页版 vX 与 rN」；脚本内 `apply_text_rules` + `detect_overflow.py` 循环，`verify_pages --expect` 列全变了的页，`finalize_check --round` 收尾 | 先 `--fonts` 找同族不一致、定规则表再改；**降字号前先看是不是真溢出**（顿号悬挂/折行压字不该靠降字号）；整族降字号会把「编号+名(加粗) + 述」的加粗段一起压小 → 用 `runfix` 按 run；过程账列「真溢出 / 无害项（EXEMPT）」 |
 
 ## 红线
 
@@ -140,9 +180,13 @@ python3 $SKILL/scripts/finalize_check.py --all   # 所有页版是否三件套�
 
 ## 参考
 
-- `references/workflow.md`：目录整理、基线切换 checklist、过程账条目模板、页号前移处理。
-- `references/pitfalls.md`：python-pptx 技法片段、中文版面估算表、跨文件搬运、主题色、zip 重复条目、LibreOffice 渲染链。
+- `references/workflow.md`：目录整理、基线切换 checklist、过程账条目模板、页号前移处理、整本轮 rN 与派生交付（外发版/讲稿版/基准清单）。
+- `references/pitfalls.md`：python-pptx 技法片段、中文版面估算表、跨文件搬运、主题色、溢出三分法、同族字号与精简、备注/外发/讲稿的坑、zip 重复条目、LibreOffice 渲染链。
+- `references/checklist.md`：每轮收尾八件套（少一件不算交付）+ 派生交付 checklist。
 - `scripts/ppt_dump.py` / `scripts/render_preview.py` / `scripts/verify_pages.py` / `scripts/ppt_util.py`：每轮都要用的四件工具。
-- `scripts/finalize_check.py`：收尾一致性检查（三件套／工作版 md5／过程账／底稿 docx）。
+- `scripts/detect_overflow.py`：溢出反查（LO PDF 实测 + `--est` 预估 + `--exempt` 白名单）。
+- `scripts/strip_notes.py`：去备注外发版（整部件摘掉）+ 元数据体检/改写。
+- `scripts/write_notes.py`：讲稿/备注 md ↔ 演讲者备注（`--check` 估时、`--export-md` 防漂移）。
+- `scripts/finalize_check.py`：收尾一致性检查（三件套／工作版 md5／过程账／底稿 docx／`--round`／`--snapshots`）。
 - 文本框高度：`ppt_util.recommend_height(text, width_emu, font_pt)` + `references/pitfalls.md`「文本框高度与客户端裁字」——正文 N 行取 N+1 行，宁可留一行空白。
-- `scripts/page_script_template.py`：分页改稿脚本骨架（复制改常量即可）。
+- `scripts/page_script_template.py`：分页改稿脚本骨架（复制改常量即可；含 `BASE_MD5` 断言）。

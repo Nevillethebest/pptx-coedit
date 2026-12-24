@@ -17,10 +17,11 @@
 | 0 | 查锁文件、对 md5、看过程账页号表 | — |
 | 1 | `ppt_dump.py` 看目标页结构（名字/几何/run） | — |
 | 2 | `render_preview.py` 看目标页现状 + 源页（如有） | /tmp 预览 |
-| 3 | 写/改 `脚本_第NN页_vX.py`，运行 | `第NN页_…_vX.pptx` |
-| 4 | 渲染目标页 → 目视；`verify_pages.py 基线 新` | 通过/打回 |
+| 3 | 写/改 `脚本_第NN页_vX.py`（填 `BASE_MD5`；批量改字号/行距/框宽用 `apply_text_rules`），运行 | `第NN页_…_vX.pptx` |
+| 4a | `detect_overflow.py 新.pptx -p 目标页 --exempt …` 溢出实测；`--est` 改前预判 | 越界 0 / 待修清单 |
+| 4b | 渲染目标页 → 目视；`verify_pages.py 基线 新 --expect N`（含样式/表格）；`--fonts` 同族字号 | 通过/打回 |
 | 5 | `cp 分页版本 工作版`；出 170dpi 预览 | 工作版、预览图 |
-| 5·5 | `finalize_check.py --page N --ver vX --date YYYYMMDD` 机械核对六处落点 | PASS/FAIL |
+| 5·5 | `finalize_check.py --page N --ver vX --date YYYYMMDD`（整本轮用 `--round`）机械核对落点 | PASS/FAIL |
 | 6 | 过程账加条目 + md5；汇报 + 待确认 | — |
 
 ## 2·补 页版命名与升版规则（每改一页落一个版本）
@@ -107,3 +108,32 @@
    `zipfile` 以本工作版为底，只覆写 `ppt/slides/slide1..N.xml` 与 `ppt/slides/_rels/slide1..N.xml.rels`（不改 `presentation.xml`/`[Content_Types].xml`），存 `产出/06_合稿/<名>_合稿_YYYYMMDD.pptx`；
 4. 校验：python-pptx 逐页比对——前 N 页文本/形状数 == 别人版、其余 == 本工作版；`zip -t`；渲染接缝页（N-1、N、N+1）看衔接；
 5. 过程账记「来件路径/md5、取哪些页、合稿 md5、合稿后遗留问题（别人的旧稿/等 word 等）」。
+
+## 10. 整本修订轮次 rN（一轮动多页）
+
+触发：「全稿重排」「统一字号/防溢出」「按会议纪要口径全篇改一遍」「把几页的表述统一一下」。
+
+1. r 号续上（过程账「版本账」看最后一个 r），本轮名字起好（如 `字号统一与防溢出`），**之后脚本/预览文件名都带它**；
+2. 基线＝当前工作版副本（先 `cp` 一份当校验对照 `上一轮`，别拿最早基准比）；
+3. 先体检定病灶，再写规则：
+   - `verify_pages.py 工作版 --fonts` → 哪些族同族字号不一致；
+   - `detect_overflow.py 工作版 --exempt "Subtitle#"` → 哪些框真越界（先排除无害项）；
+   - `ppt_dump.py 工作版 -p 5,8 --runs` → 看具体 run/段结构，决定 `unify / unify_para / runfix / line_spacing / widen_in`；
+4. 脚本里 `apply_text_rules` 按页跑，`assert not rep["empty"] and not rep["violations"]`；文案精简表（旧→新）在脚本 `TRIMS` 里留一份，过程账贴表；
+5. 跑完：`detect_overflow.py 新.pptx -p <动过的页>` 复测 → `verify_pages.py 上一轮 新 --expect <变了的页，含仅字号变的页>` → `--fonts` 复核；
+6. 预览：文档改动页与仅字号页各出图，过程账记「真溢出处数/无害项/精简处数」；
+7. `cp 新 工作版`，md5 记「版本账」：`| r15 | 2026-12-22 | <轮名> | 基线md5 → 新md5 | 变动页 |`
+8. `finalize_check.py --round <轮名或 rN> --workdir <工作目录>`；
+9. 若定稿后被要求「存基准」：快照名带 `_rN`，登记 `02_基准快照/清单一览.md`，`finalize_check.py --snapshots`。
+
+## 11. 派生交付（同源、不另起炉灶）
+
+| 派生 | 命令 | 判定 |
+|---|---|---|
+| 基准快照 | `cp` + `chmod 444` + 清单一览 | `--snapshots` PASS；md5 = 当时工作版 |
+| 去备注外发版 | `strip_notes.py 工作版 外发版 [--scrub-author]` | notesSlides 0；正文页全 SAME；元数据已看 |
+| 讲稿版 | `write_notes.py 外发版 讲稿.md -o 讲稿版.pptx` | `--notes-only --expect 1..N` PASS；默认签名 0 页 CHANGED |
+| 讲稿文件 | 直接发 `讲稿.md`（可另转 docx/pdf） | 与讲稿版备注同源、同版本号（日期） |
+
+- 目录：`产出/07_外发版/`、`产出/08_讲稿版/`，命名 `<名>_外发版_YYYYMMDD.pptx`、`<名>_讲稿版_YYYYMMDD.pptx`、`讲稿_<主题>_<分钟>_YYYYMMDD.md`；
+- 具体 checklist 见 `references/checklist.md` 的 B/C/D。
